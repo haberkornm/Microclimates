@@ -1,0 +1,21 @@
+﻿# Google OAuth credentials & tokens (NEVER commit)
+credentials.json
+token.json
+
+# Field photos & generated plot subfolders
+Plots/
+Plot_*/
+
+# Jupyter & Python caches
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+
+# Local environment, settings and pre-fix comparison copies
+.venv/
+config.json
+baseline/
+
+# Data with exact coordinates (field_data_public.csv is the shareable copy)
+field_data_raw.csv
+field_data_processed.csv
