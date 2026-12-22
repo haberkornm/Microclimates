@@ -4,6 +4,8 @@ An automated Python and JupyterLab workflow for quantifying microsite solar radi
 
 ![Example stitched 180° circular fisheye images](fisheye_examples.png)
 
+![Example stitched 180° circular fisheye images](Plot_11_QC_overlay.png)
+
 ---
 
 ## Overview
