@@ -16,7 +16,7 @@ For each field plot logged in Google Sheets / AppSheet, the pipeline:
 3. Queries the USGS Elevation Point Query Service (EPQS) for plot elevation (`Elevation_m`).
 4. Computes topographic orientation (`Northness`, `Eastness`) and theoretical Potential Direct Incident Radiation (`PDIR_quadrat`, `PDIR_habitat`; McCune & Keon 2002).
 5. Aligns the 5 ultrawide photos using features they share, the sun's calculated position, and the rule that sky cannot be below the horizon. Then stitches them into a True-North-aligned 180° circular fisheye (`Plot_<ID>_fisheye_180.png`). Dark grey wedges are directions no photo covered.
-6. Segments open sky vs. obstruction to compute **Sky View Factor (`SVF`)**, **Direct Site Factors (`DSF`, `DSF_quadrat`, `DSF_habitat`)**, **Shading-Adjusted PDIR**, **South Arc Openness**, and **North Sector Obstruction**, saving a diagnostic QC overlay (`Plot_<ID>_QC_overlay.png`), the full CSV (`field_data_processed.csv`, local only) and a shareable CSV (`field_data_public.csv`).
+6. Segments open sky vs. obstruction to compute **Sky View Factor (`SVF`)**, **Direct Site Factors (`DSF`, `DSF_quadrat`)**, **Shading-Adjusted PDIR**, **clear-sky direct sun energy (`Beam_quadrat`)**, **South Arc Openness**, and **North Sector Obstruction**, saving a diagnostic QC overlay (`Plot_<ID>_QC_overlay.png`), the full CSV (`field_data_processed.csv`, local only) and a shareable CSV (`field_data_public.csv`).
 
 ---
 
@@ -36,9 +36,22 @@ For each field plot logged in Google Sheets / AppSheet, the pipeline:
 - Look at every QC overlay: pink marks what was counted as sky.
 - Each plot's alignment is saved in `Plot_<ID>_alignment.json`. Delete it to align again. The first run takes about a minute per plot.
 - `REVIEW` in `Processing_Status` means a photo could not be matched to the others or to the sun, so the planned angle was assumed; that the sky photo shows objects but matched no other photo, so they may be turned the wrong way; or that sky detection was uncertain. All overcast plots get it, because overcast mode has only been tried on artificially greyed photos.
-- `Sun_Checked` is `no` when the sun is in none of the horizon photos. Compass direction and tilt then rely on how the phone was held.
+- `Sun_Checked` is `blocked` where terrain, rock or plants hide the sun, as in a north-facing site with high ground to the south. That is a real feature of the site, not an error: the sun's calculated position falls inside blocked ground. It supports the alignment but cannot fine-tune direction or tilt the way a visible sun (`yes`) does, so hold the phone level and on True North carefully at these sites.
+
+## Study assumptions
+
+- Photos are taken only when vegetation is fully leafed out after rain. Shading therefore describes full leaf-out all year; in dry, leafless periods more sun would get through.
+- The fisheye describes shade at the quadrat only. Habitat values (`PDIR_habitat`) use slope and aspect, with no plant or rock shading.
 - The lens angle (`LENS_HFOV_DEG`) was fitted to this phone, and photo times are read as Arizona time (`UTC_OFFSET_H`). Change both for another phone or place.
 - Exact locations stay in the ignored CSVs. The public CSV rounds coordinates to 2 decimals (about 1 km) and elevation to 10 m.
+
+## Sun strength
+
+- `Beam_quadrat` is the suggested value for comparing plots: clear-sky direct sun energy in MJ/m² per year, combining slope, aspect, shading and how strong the sun is at each time of day.
+- Low sun crosses more air, so it is weaker. Air mass follows Kasten & Young (1989, *Applied Optics* 28:4735–4738), as in [pvlib](https://pvlib-python.readthedocs.io/en/stable/_modules/pvlib/atmosphere.html). Beam strength follows the [PVEducation clear-sky formula](https://www.pveducation.org/pvcdrom/properties-of-sunlight/air-mass) with its elevation correction.
+- Checked against the independent Ineichen–Perez model in pvlib for four unshaded slopes: yearly energy agreed within 3%. Winter came out 8–10% lower and summer 3–5% higher, because the formula uses the same air clarity all year.
+- Do not multiply `Beam_*` or `DSF_*_wt` by PDIR. McCune & Keon's PDIR already includes the atmosphere, using clearer mountain air, so the two are on different scales.
+- Clouds, monsoon haze and scattered light are not included.
 
 ---
 
