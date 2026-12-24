@@ -16,7 +16,7 @@ For each field plot logged in Google Sheets / AppSheet, the pipeline:
 3. Queries the USGS Elevation Point Query Service (EPQS) for plot elevation (`Elevation_m`).
 4. Computes topographic orientation (`Northness`, `Eastness`) and theoretical Potential Direct Incident Radiation (`PDIR_quadrat`, `PDIR_habitat`; McCune & Keon 2002).
 5. Aligns the 5 ultrawide photos using features they share, the sun's calculated position, and the rule that sky cannot be below the horizon. Then stitches them into a True-North-aligned 180° circular fisheye (`Plot_<ID>_fisheye_180.png`). Dark grey wedges are directions no photo covered.
-6. Segments open sky vs. obstruction to compute **Sky View Factor (`SVF`)**, **Direct Site Factors (`DSF`, `DSF_quadrat`)**, **Shading-Adjusted PDIR**, **clear-sky direct sun energy (`Beam_quadrat`)**, **South Arc Openness**, and **North Sector Obstruction**, saving a diagnostic QC overlay (`Plot_<ID>_QC_overlay.png`), the full CSV (`field_data_processed.csv`, local only) and a shareable CSV (`field_data_public.csv`).
+6. Segments open sky vs. obstruction to compute **Sky View Factor (`SVF`)**, **Direct Site Factors (`DSF`, `DSF_quadrat`)**, **Shading-Adjusted PDIR**, **clear-sky direct sun energy (`Beam_quadrat`)**, **South Arc Openness**, and **North Sector Obstruction**, saving a diagnostic QC overlay (`Plot_<ID>_QC_overlay.png`), the fisheye with solstice sun tracks (`Plot_<ID>_sun_tracks.png`), the full CSV (`field_data_processed.csv`, local only) and a shareable CSV (`field_data_public.csv`).
 
 ---
 
@@ -52,6 +52,7 @@ For each field plot logged in Google Sheets / AppSheet, the pipeline:
 - Checked against the independent Ineichen–Perez model in pvlib for four unshaded slopes: yearly energy agreed within 3%. Winter came out 8–10% lower and summer 3–5% higher, because the formula uses the same air clarity all year.
 - Do not multiply `Beam_*` or `DSF_*_wt` by PDIR. McCune & Keon's PDIR already includes the atmosphere, using clearer mountain air, so the two are on different scales.
 - Clouds, monsoon haze and scattered light are not included.
+- `Plot_<ID>_sun_tracks.png` shows the sun's path at the summer (orange) and winter (light blue) solstices. The path on every other day lies between them. Lines are solid where the sun reaches the quadrat and dotted where it is blocked. Hours are solar time, so 12p is when the sun is highest, around 12:30 on an Arizona clock. In grey wedges with no photo, solid or dotted is a guess from the surroundings.
 
 ---
 
