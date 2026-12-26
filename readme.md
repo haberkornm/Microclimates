@@ -36,6 +36,7 @@ For each field plot logged in Google Sheets / AppSheet, the pipeline:
 - Look at every QC overlay: pink marks what was counted as sky.
 - Each plot's alignment is saved in `Plot_<ID>_alignment.json`. Delete it to align again. The first run takes about a minute per plot.
 - `REVIEW` in `Processing_Status` means a photo could not be matched to the others or to the sun, so the planned angle was assumed; that the sky photo shows objects but matched no other photo, so they may be turned the wrong way; or that sky detection was uncertain. All overcast plots get it, because overcast mode has only been tried on artificially greyed photos.
+- When the sun is visible, its position also corrects the phone's compass error, turning all four horizon photos together. If that would put the sun inside a photo that does not show it, the shared correction is dropped; if the conflict remains, the plot is marked `REVIEW`. When no photo shows the sun, a compass error cannot be detected. `aspect` is never corrected, so check the compass before measuring it.
 - `Sun_Checked` is `blocked` where terrain, rock or plants hide the sun, as in a north-facing site with high ground to the south. That is a real feature of the site, not an error: the sun's calculated position falls inside blocked ground. It supports the alignment but cannot fine-tune direction or tilt the way a visible sun (`yes`) does, so hold the phone level and on True North carefully at these sites.
 
 ## Study assumptions
