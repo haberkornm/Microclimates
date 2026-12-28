@@ -28,6 +28,7 @@ For each field plot logged in Google Sheets / AppSheet, the pipeline:
    - `private_plots`: plot IDs to leave out of the public CSV and notebook images.
    - `offline`: `true` reuses `field_data_raw.csv` and local photos without contacting Google.
    - `blocked_areas`: optional outlines of solid objects lost in sun glare, as `{"plot ID": [[[azimuth, elevation], ...]]}` in degrees.
+   - `photo_direction_corrections`: optional degrees clockwise to turn a plot's photos when the compass was off, as `{"plot ID": degrees}`. For example, use `10` if a compass was not set for a declination of 10° east. It is ignored when a photo shows the sun, which already sets the direction, and it never changes `aspect`.
 3. Put your Google OAuth client file in the folder as `credentials.json`. The first online run opens a browser to sign in.
 4. Set `BASE_DIR` in the notebook if the folder is somewhere else, then run all cells.
 
@@ -36,6 +37,7 @@ For each field plot logged in Google Sheets / AppSheet, the pipeline:
 - Look at every QC overlay: pink marks what was counted as sky.
 - Each plot's alignment is saved in `Plot_<ID>_alignment.json`. Delete it to align again. The first run takes about a minute per plot.
 - `REVIEW` in `Processing_Status` means a photo could not be matched to the others or to the sun, so the planned angle was assumed; that the sky photo shows objects but matched no other photo, so they may be turned the wrong way; or that sky detection was uncertain. All overcast plots get it, because overcast mode has only been tried on artificially greyed photos.
+- On partly cloudy days, extra rules find grey-blue cloud, dark blue gaps and cloud seen through branches. They are used only when enough of the upper view is cloud, so clear-day plots are unaffected. They have been tested on five thin-cloud plots, so check the pink sky overlay on cloudy days.
 - When the sun is visible, its position also corrects the phone's compass error, turning all four horizon photos together. If that would put the sun inside a photo that does not show it, the shared correction is dropped; if the conflict remains, the plot is marked `REVIEW`. When no photo shows the sun, a compass error cannot be detected. `aspect` is never corrected, so check the compass before measuring it.
 - `Sun_Checked` is `blocked` where terrain, rock or plants hide the sun, as in a north-facing site with high ground to the south. That is a real feature of the site, not an error: the sun's calculated position falls inside blocked ground. It supports the alignment but cannot fine-tune direction or tilt the way a visible sun (`yes`) does, so hold the phone level and on True North carefully at these sites.
 
