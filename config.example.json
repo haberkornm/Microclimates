@@ -3,5 +3,8 @@
   "private_plots": [],
   "offline": false,
   "blocked_areas": {},
+  "compass_declination_deg": 0,
+  "true_north_from_plot": null,
+  "sun_hidden_photos": {},
   "photo_direction_corrections": {}
 }

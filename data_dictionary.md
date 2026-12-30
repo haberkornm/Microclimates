@@ -16,7 +16,7 @@ This document describes the input field variables collected via AppSheet (`field
 | **`GPS_Coordinates`** | String (`Lat, Lon`) | Decimal degree WGS84 coordinates captured via mobile GPS at the plot. |
 | **`Quadrat_slope`** | Float (degrees, `0°–90°`) | Tilt angle of the immediate bryophyte quadrat surface measured with a smartphone clinometer (`0°` = flat, `90°` = vertical). |
 | **`Habitat_slope`** | Float (degrees, `0°–90°`) | Tilt angle of the broader surrounding macro-slope. |
-| **`aspect`** | Float (degrees, `0°–360°`) | Downslope compass azimuth of the quadrat surface referenced to **True North** (`0°`/`360°` = N, `90°` = E, `180°` = S, `270°` = W). |
+| **`aspect`** | Float (degrees, `0°–360°`) | Downslope compass azimuth of the quadrat surface as read in the field. Plots 1–29 were read from **magnetic north** (see `aspect_true`) (`0°`/`360°` = N, `90°` = E, `180°` = S, `270°` = W). |
 | **`N_photo`** | String (file path) | Relative Drive path to the `0.6x` ultrawide landscape photo aimed at **True North (`0°`)** pitched `~28°` above the horizon. |
 | **`E_photo`** | String (file path) | Relative Drive path to the `0.6x` ultrawide landscape photo aimed at **True East (`90°`)** pitched `~28°` above the horizon. |
 | **`S_photo`** | String (file path) | Relative Drive path to the `0.6x` ultrawide landscape photo aimed at **True South (`180°`)** pitched `~28°` above the horizon. |
@@ -32,8 +32,9 @@ This document describes the input field variables collected via AppSheet (`field
 | **`Lat`** | Float (decimal degrees) | Plot latitude (`+` North). | Parsed from the first comma-separated value in `GPS_Coordinates`. |
 | **`Lon`** | Float (decimal degrees) | Plot longitude (`-` West). | Parsed from the second comma-separated value in `GPS_Coordinates`. |
 | **`Elevation_m`** | Float (meters ASL) | Ground elevation above sea level. | Queried from the **USGS Elevation Point Query Service (EPQS)** API (`epqs.nationalmap.gov/v1/json`) using `(Lon, Lat)` in WGS84 (`wkid=4326`), or reused from `field_data_processed.csv` if cached. |
-| **`Northness`** | Float (`-1.0` to `+1.0`) | Linear index of north–south slope orientation (`+1.0` = due North, `0.0` = East/West, `-1.0` = due South). | $\cos(\text{aspect}_{\text{rad}})$ |
-| **`Eastness`** | Float (`-1.0` to `+1.0`) | Linear index of east–west slope orientation (`+1.0` = due East / morning sun, `-1.0` = due West / afternoon sun). | $\sin(\text{aspect}_{\text{rad}})$ |
+| **`aspect_true`** | Float (degrees, `0°–360°`) | `aspect` referenced to **True North**. Used in every calculation that needs aspect. | `aspect` + `compass_declination_deg` (config), wrapped to 0–360. Not added from `true_north_from_plot` onward. |
+| **`Northness`** | Float (`-1.0` to `+1.0`) | Linear index of north–south slope orientation (`+1.0` = due North, `0.0` = East/West, `-1.0` = due South). | $\cos(\text{aspect\_true}_{\text{rad}})$ |
+| **`Eastness`** | Float (`-1.0` to `+1.0`) | Linear index of east–west slope orientation (`+1.0` = due East / morning sun, `-1.0` = due West / afternoon sun). | $\sin(\text{aspect\_true}_{\text{rad}})$ |
 
 ---
 
@@ -43,7 +44,7 @@ These features estimate theoretical annual direct incident solar radiation assum
 
 | Column Name | Type / Units | Definition | Calculation Method |
 | :--- | :--- | :--- | :--- |
-| **`PDIR_quadrat`** | Float ($	ext{MJ}\cdot	ext{cm}^{-2}\cdot	ext{yr}^{-1}$) | Theoretical annual direct solar radiation hitting the **bryophyte quadrat surface**. | Computed via McCune & Keon (2002) using latitude $L$, `Quadrat_slope` $S$, and folded aspect $\text{FA} = 180^\circ - |\text{aspect} - 180^\circ|$:<br>$\exp(-1.467 + 1.582\cos L\cos S - 1.500\cos\text{FA}\sin S\sin L - 0.262\sin L\sin S + 0.607\sin\text{FA}\sin S)$ |
+| **`PDIR_quadrat`** | Float ($	ext{MJ}\cdot	ext{cm}^{-2}\cdot	ext{yr}^{-1}$) | Theoretical annual direct solar radiation hitting the **bryophyte quadrat surface**. | Computed via McCune & Keon (2002) using latitude $L$, `Quadrat_slope` $S$, and folded aspect $\text{FA} = 180^\circ - |\text{aspect\_true} - 180^\circ|$:<br>$\exp(-1.467 + 1.582\cos L\cos S - 1.500\cos\text{FA}\sin S\sin L - 0.262\sin L\sin S + 0.607\sin\text{FA}\sin S)$ |
 | **`PDIR_habitat`** | Float ($	ext{MJ}\cdot	ext{cm}^{-2}\cdot	ext{yr}^{-1}$) | Theoretical annual direct solar radiation on the **broader surrounding macro-slope**. Slope and aspect only: plant and rock shading is not included, because the fisheye shows shade at the quadrat, not across the habitat. | Same McCune & Keon (2002) formula above, substituting `Habitat_slope` for `Quadrat_slope`. |
 
 ---
@@ -56,7 +57,7 @@ These features are extracted from the stitched 180° circular fisheye image (`Pl
 | :--- | :--- | :--- | :--- |
 | **`SVF`** | Float (`0.0` to `1.0`) | **Sky View Factor:** Fraction of the overhead hemisphere visible as open sky, weighted for a horizontal surface; governs diffuse skylight and nocturnal radiative cooling. | Weighted proportion of open-sky pixels inside the circular dome ($r \le 1.0$, zenith angle $z = r \cdot \frac{\pi}{2}$). $\frac{\sin z}{z}$ corrects for how much sky each pixel covers:<br>$\text{SVF} = \frac{\sum (\text{sky\_mask} \cdot \cos z \cdot \frac{\sin z}{z})}{\sum (\cos z \cdot \frac{\sin z}{z})}$ |
 | **`DSF`** | Float (`0.0` to `1.0`) | **Direct Site Factor (flat):** Fraction of annual direct sun on a horizontal surface that is not blocked by surrounding rocks or vegetation. | Computes the sun's position across all 365 days $\times$ 96 daily steps for `Lat`, projects above-horizon positions onto the fisheye circle, and weights each by solar elevation $\alpha$:<br>$\text{DSF} = \frac{\sum (\text{sky\_mask}_{\text{sun}} \cdot \sin\alpha)}{\sum \sin\alpha}$ |
-| **`DSF_quadrat`** | Float (`0.0` to `1.0`) | **Direct Site Factor for the quadrat surface**, using `Quadrat_slope` and `aspect`. | As `DSF`, but weighted by $\max(0, \cos\theta)$, where $\theta$ is the angle between the sun and the line perpendicular to the slope. Equals `DSF` at zero slope. |
+| **`DSF_quadrat`** | Float (`0.0` to `1.0`) | **Direct Site Factor for the quadrat surface**, using `Quadrat_slope` and `aspect_true`. | As `DSF`, but weighted by $\max(0, \cos\theta)$, where $\theta$ is the angle between the sun and the line perpendicular to the slope. Equals `DSF` at zero slope. |
 | **`PDIR_quadrat_adj`** | Float ($	ext{MJ}\cdot	ext{cm}^{-2}\cdot	ext{yr}^{-1}$) | **Shading-Adjusted Quadrat PDIR:** Realized annual direct solar radiation reaching the bryophyte cushion after horizon/canopy shading. | $\text{PDIR}_{\text{quadrat}} \times \text{DSF}_{\text{quadrat}}$ |
 | **`DSF_quadrat_wt`** | Float (`0.0` to `1.0`) | **Intensity-weighted Direct Site Factor (quadrat):** share of the year's clear-sky direct sun energy that is not blocked. Low sun counts for less than midday sun. | `Beam_quadrat` divided by the same sum with nothing blocked. |
 | **`Beam_quadrat`** | Float ($\text{MJ}\cdot\text{m}^{-2}\cdot\text{yr}^{-1}$) | **Clear-sky direct sun energy reaching the quadrat** after shading, for its slope and aspect. No clouds, haze changes or scattered light. | $\sum I \cdot \max(0,\cos\theta) \cdot \text{open} \cdot \Delta t$ every 5 minutes for 365 days, with $I = 1.353\,[(1-a)\,0.7^{AM^{0.678}} + a] \cdot (1 + 0.033\cos(2\pi d/365))$ kW/m², $a = 0.14 \times$ elevation in km, and air mass $AM = 1/(\sin\alpha + 0.50572\,(\alpha^\circ + 6.07995)^{-1.6364})$. |
