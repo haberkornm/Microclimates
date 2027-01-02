@@ -4,6 +4,7 @@ Bryophyte microsite study. `microsite_processing_v1.ipynb` turns AppSheet field 
 
 ## Study rules
 
+- The field technique and equipment are still being developed. Existing plots will not be re-measured; only new plots are added. Do not suggest re-measuring; suggest improvements for future plots instead.
 - Photos and data are collected only at full leaf-out after rain. Do not suggest seasonal comparisons or leafless re-photography.
 - The fisheye describes shade at the quadrat only. Never compute shading metrics for the habitat; `PDIR_habitat` uses slope and aspect only.
 - Sun blocked by terrain is a real site feature, not a data fault.
@@ -40,10 +41,10 @@ Bryophyte microsite study. `microsite_processing_v1.ipynb` turns AppSheet field 
 ## Compass
 
 - Plots 1-29: photos and `aspect` used a compass set to magnetic north. `compass_declination_deg` (9.8) corrects `aspect` only, not photos.
-- Once plots are measured on true north, set `true_north_from_plot` to the first one. Re-measured older plots need separate handling, or 9.8 degrees will be added to them too.
+- Once plots are measured on true north, set `true_north_from_plot` to the first one.
 
 ## Known problems
 
-- Plots 14, 16, 17, 18, 20, 21: the sun shows the compass was 27-67 degrees off in the S photo. Photos are corrected, but `aspect` may be wrong and should be re-measured.
+- Plots 14, 16, 17, 18, 20, 21: the sun shows the compass was 27-67 degrees off in the S photo. Photos are corrected, but `aspect` may be wrong, so treat values that depend on it as uncertain.
 - Plots 2, 3, 4, 15, 19, 22: no sun to confirm photo direction. SVF is reliable; `Beam_quadrat` is uncertain, most of all at Plots 3 and 4.
 - Plot 28: stays `REVIEW` because N, E and W do not match each other. Direction was checked by hand and may be a few degrees out.
